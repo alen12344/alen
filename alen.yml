@@ -1,0 +1,33 @@
+# alen.yml — policy (low false-positive defaults)
+target: "https://example.com"
+
+scope:
+  host_only: true
+  max_redirects: 5
+  exclude_paths:
+    - "/logout"
+    - "/signout"
+    - "/delete"
+    - "/payment"
+    - "/admin"
+    - "/wp-admin"
+
+scan:
+  run_nuclei: true
+  run_zap_baseline: true
+  run_nmap: true
+
+nuclei:
+  severity: ["medium", "high", "critical"]
+  rate_limit: 10
+  timeout_sec: 8
+  retries: 1
+
+http:
+  timeout_sec: 12
+
+report:
+  strict: false                         # true => only CONFIRMED
+  min_score: 0
+  correlation_required_for_confirmed: 2 # >=2 sources => can be upgraded to CONFIRMED
+  output_dir: ""                        # empty => alen-report-<timestamp>

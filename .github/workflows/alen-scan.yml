@@ -1,0 +1,59 @@
+name: alen scan (authorized)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 2 * * 1"   # Mondays 02:00 UTC
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    env:
+      TARGET_URL: ${{ vars.TARGET_URL }}
+      I_HAVE_AUTHORIZATION: ${{ vars.I_HAVE_AUTHORIZATION }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate authorization
+        run: |
+          if [ "${I_HAVE_AUTHORIZATION}" != "true" ]; then
+            echo "Set repo variable I_HAVE_AUTHORIZATION=true to run (authorized only)."
+            exit 1
+          fi
+          if [ -z "${TARGET_URL}" ]; then
+            echo "Set repo variable TARGET_URL (e.g. https://staging.example.com)"
+            exit 1
+          fi
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: |
+          pip install -r requirements.txt
+
+      - name: Install nmap
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nmap
+
+      - name: Run alen (safe mode)
+        run: |
+          python -m alen.cli --target "${TARGET_URL}" --policy alen.yml --i-have-authorization --strict --no-zap --no-nuclei
+
+      - name: Upload report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: alen-report
+          path: |
+            alen-report-*/report.html
+            alen-report-*/summary.md
+            alen-report-*/soc-quick.json
+            alen-report-*/findings.json
+            alen-report-*/trend-report.md
+            alen-report-*/attack-surface.mmd
+            alen-report-*/owasp-mapping.json
+            alen-report-*/risk-score.json
